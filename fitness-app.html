@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cut & Shape — Your Program</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a; --surface: #111111; --card: #161616; --border: #222222;
+    --accent: #c8f135; --accent2: #ff4d00; --text: #f0f0f0; --muted: #666; --dimmed: #2a2a2a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-weight: 300; min-height: 100vh; overflow-x: hidden; }
+  .nav { position: sticky; top: 0; z-index: 100; background: rgba(10,10,10,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 32px; }
+  .nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 2px; color: var(--accent); margin-right: 32px; padding: 16px 0; white-space: nowrap; }
+  .nav-tabs { display: flex; flex: 1; }
+  .nav-tab { padding: 18px 24px; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; user-select: none; }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .page { display: none; }
+  .page.active { display: block; }
+  .header { padding: 56px 40px 40px; border-bottom: 1px solid var(--border); position: relative; overflow: hidden; }
+  .header::before { content: ''; position: absolute; top: -80px; right: -80px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(200,241,53,0.07) 0%, transparent 70%); pointer-events: none; }
+  .label { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; }
+  h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(52px, 10vw, 92px); line-height: 0.9; letter-spacing: 1px; }
+  h1 span { color: var(--accent); }
+  .header-sub { margin-top: 18px; color: var(--muted); font-size: 14px; max-width: 500px; line-height: 1.6; }
+  .pills { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  .pill { padding: 5px 12px; border: 1px solid var(--border); border-radius: 100px; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); }
+  .pill.hot { border-color: var(--accent); color: var(--accent); }
+  .ticker { background: #111; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 10px 0; overflow: hidden; white-space: nowrap; }
+  .ticker-inner { display: inline-block; animation: ticker 22s linear infinite; font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 3px; color: var(--dimmed); }
+  .ticker-inner span { color: var(--accent); margin: 0 10px; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--border); }
+  .stat-block { padding: 24px 32px; border-right: 1px solid var(--border); }
+  .stat-block:last-child { border-right: none; }
+  .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--accent); line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .program { padding: 36px 40px; }
+  .section-label { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; margin-bottom: 20px; }
+  .days-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+  .day-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; transition: border-color 0.2s; }
+  .day-card:hover { border-color: #333; }
+  .day-card.priority { border-color: rgba(200,241,53,0.25); }
+  .day-card.priority:hover { border-color: var(--accent); }
+  .day-header { padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .day-tag { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+  .day-name { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 0.5px; margin-top: 2px; }
+  .day-badge { font-size: 10px; font-family: 'DM Mono', monospace; padding: 3px 9px; border-radius: 100px; background: var(--dimmed); color: var(--muted); white-space: nowrap; }
+  .day-badge.p { background: rgba(200,241,53,0.12); color: var(--accent); }
+  .day-badge.r { background: transparent; border: 1px solid var(--dimmed); }
+  .exercise-list { padding: 14px 18px; display: flex; flex-direction: column; gap: 9px; }
+  .exercise { display: flex; align-items: flex-start; gap: 10px; }
+  .ex-sets { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--accent); min-width: 44px; padding-top: 1px; white-space: nowrap; }
+  .ex-name { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.3; }
+  .ex-note { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .ex-divider { height: 1px; background: var(--border); margin: 3px 0; }
+  .cardio-section { padding: 0 40px 36px; }
+  .cardio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 14px; }
+  .cardio-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .cardio-icon { font-size: 20px; margin-bottom: 6px; }
+  .cardio-name { font-size: 13px; font-weight: 500; }
+  .cardio-detail { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: 'DM Mono', monospace; }
+  .rules-block { margin: 0 40px 56px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; }
+  .rules-block-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; margin-bottom: 14px; letter-spacing: 1px; }
+  .rule { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
+  .rule-num { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--accent2); min-width: 18px; padding-top: 2px; }
+  .goals-page { padding: 56px 40px; }
+  .goals-hero { margin-bottom: 48px; }
+  .goals-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(48px, 8vw, 80px); line-height: 0.9; margin-bottom: 12px; }
+  .goals-title span { color: var(--accent); }
+  .goals-sub { color: var(--muted); font-size: 14px; max-width: 480px; line-height: 1.6; }
+  .timeline-container { position: relative; margin-bottom: 56px; }
+  .timeline-label { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; margin-bottom: 32px; }
+  .circle-track { display: flex; align-items: flex-start; position: relative; overflow-x: auto; padding-bottom: 8px; }
+  .circle-track::-webkit-scrollbar { height: 2px; }
+  .circle-track::-webkit-scrollbar-thumb { background: var(--accent); }
+  .timeline-step { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 120px; position: relative; cursor: pointer; }
+  .timeline-step::before { content: ''; position: absolute; top: 36px; left: 50%; width: 100%; height: 2px; background: var(--border); z-index: 0; }
+  .timeline-step:last-child::before { display: none; }
+  .timeline-step.active::before { background: rgba(200,241,53,0.3); }
+  .step-circle { width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--border); background: var(--card); display: flex; align-items: center; justify-content: center; z-index: 1; position: relative; transition: all 0.3s; flex-shrink: 0; }
+  .step-circle svg { width: 72px; height: 72px; position: absolute; top: -2px; left: -2px; transform: rotate(-90deg); }
+  .step-circle svg circle { fill: none; stroke-width: 2; stroke-linecap: round; }
+  .step-circle svg .track { stroke: var(--border); }
+  .step-circle svg .progress { stroke: var(--accent); transition: stroke-dashoffset 0.8s ease; }
+  .step-inner { font-family: 'Bebas Neue', sans-serif; font-size: 11px; letter-spacing: 1px; color: var(--muted); text-align: center; z-index: 2; line-height: 1.2; }
+  .timeline-step.active .step-circle { border-color: var(--accent); }
+  .timeline-step.active .step-inner { color: var(--accent); }
+  .step-date { margin-top: 10px; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 1px; text-align: center; }
+  .month-detail { display: none; margin-top: 32px; }
+  .month-detail.visible { display: block; }
+  .detail-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .detail-header { background: var(--accent); color: #000; padding: 20px 28px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .detail-month { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 1px; }
+  .detail-status { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; background: rgba(0,0,0,0.15); padding: 4px 10px; border-radius: 100px; }
+  .detail-body { padding: 24px 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .detail-section-title { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; }
+  .detail-item { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 6px; }
+  .detail-bullet { color: var(--accent); flex-shrink: 0; }
+  .daily-section { margin-top: 48px; }
+  .daily-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 16px; }
+  .day-cell { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border); background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; transition: all 0.15s; }
+  .day-cell.gym { border-color: rgba(200,241,53,0.3); background: rgba(200,241,53,0.05); }
+  .day-cell.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .day-cell-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  .day-cell.gym .day-cell-num, .day-cell.today .day-cell-num { color: var(--accent); }
+  .day-cell-label { font-size: 8px; font-family: 'DM Mono', monospace; color: var(--muted); margin-top: 2px; text-align: center; padding: 0 2px; line-height: 1.2; }
+  .day-cell.gym .day-cell-label { color: rgba(200,241,53,0.7); }
+  .week-label { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--dimmed); letter-spacing: 1px; margin-top: 4px; margin-bottom: 2px; }
+  .meals-page { padding: 0; }
+  .meals-header { background: var(--accent); color: #000; padding: 48px 40px 40px; position: relative; overflow: hidden; }
+  .meals-header::after { content: 'EAT'; position: absolute; right: -10px; bottom: -30px; font-family: 'Bebas Neue', sans-serif; font-size: 150px; color: rgba(0,0,0,0.07); line-height: 1; pointer-events: none; }
+  .meals-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(44px, 9vw, 80px); line-height: 0.9; margin-bottom: 12px; }
+  .meals-sub { font-size: 14px; opacity: 0.65; max-width: 480px; line-height: 1.6; }
+  .meals-stats { display: flex; gap: 28px; margin-top: 24px; flex-wrap: wrap; }
+  .mstat { border-left: 2px solid rgba(0,0,0,0.15); padding-left: 14px; }
+  .mstat-val { font-family: 'Bebas Neue', sans-serif; font-size: 22px; line-height: 1; }
+  .mstat-label { font-size: 10px; font-family: 'DM Mono', monospace; opacity: 0.5; letter-spacing: 1px; margin-top: 2px; }
+  .rules-banner { background: #1a1a1a; padding: 14px 40px; display: flex; gap: 24px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+  .rb-item { display: flex; align-items: center; gap: 6px; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); }
+  .rb-dot { width: 5px; height: 5px; background: var(--accent); border-radius: 50%; flex-shrink: 0; }
+  .meals-content { padding: 36px 40px; }
+  .meal-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .meal-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .meal-card-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .meal-time { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-bottom: 2px; }
+  .meal-name { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 0.5px; }
+  .meal-badge { font-size: 10px; font-family: 'DM Mono', monospace; background: rgba(200,241,53,0.12); color: var(--accent); padding: 3px 9px; border-radius: 100px; white-space: nowrap; }
+  .meal-body { padding: 14px 18px; }
+  .ingr-title { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--accent); letter-spacing: 2px; margin-bottom: 8px; margin-top: 4px; }
+  .ingr-item { font-size: 12px; color: var(--muted); display: flex; gap: 6px; margin-bottom: 4px; line-height: 1.4; }
+  .ingr-dash { color: var(--dimmed); flex-shrink: 0; }
+  .step-item { font-size: 12px; color: var(--muted); display: flex; gap: 8px; margin-bottom: 5px; line-height: 1.5; }
+  .step-n { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--accent2); flex-shrink: 0; padding-top: 1px; min-width: 16px; }
+  .meal-macros { display: flex; gap: 16px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+  .macro-item { text-align: center; }
+  .macro-val { font-family: 'Bebas Neue', sans-serif; font-size: 16px; color: var(--accent); line-height: 1; }
+  .macro-label { font-size: 9px; font-family: 'DM Mono', monospace; color: var(--muted); margin-top: 1px; letter-spacing: 1px; }
+  .grocery-block { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-bottom: 14px; }
+  .grocery-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+  .grocery-title { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; }
+  .grocery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 7px; }
+  .grocery-item { background: var(--surface); border-radius: 7px; padding: 8px 12px; font-size: 11px; font-family: 'DM Mono', monospace; color: var(--muted); display: flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; transition: all 0.15s; border: 1px solid transparent; }
+  .grocery-item:hover { border-color: var(--border); }
+  .grocery-item.checked { opacity: 0.4; text-decoration: line-through; background: var(--dimmed); }
+  .g-icon { flex-shrink: 0; font-size: 13px; }
+  .reset-btn { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1px; background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 6px 14px; border-radius: 100px; cursor: pointer; transition: all 0.2s; }
+  .reset-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .avoid-block { background: #130800; border: 1px solid #2a1200; border-radius: 12px; padding: 20px 24px; }
+  .avoid-title { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--accent2); letter-spacing: 1px; margin-bottom: 12px; }
+  .avoid-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 7px; }
+  .avoid-item { font-size: 12px; color: #aa4422; font-family: 'DM Mono', monospace; display: flex; gap: 7px; align-items: center; }
+  .avoid-x { color: var(--accent2); }
+  @media (max-width: 640px) {
+    .nav { padding: 0 16px; }
+    .nav-logo { margin-right: 16px; font-size: 16px; }
+    .nav-tab { padding: 16px 14px; font-size: 10px; }
+    .header, .goals-page, .meals-content { padding-left: 20px; padding-right: 20px; }
+    .program { padding: 28px 20px; }
+    .cardio-section { padding: 0 20px 28px; }
+    .rules-block { margin: 0 20px 40px; }
+    .meals-header { padding: 36px 20px 30px; }
+    .rules-banner { padding: 12px 20px; gap: 12px; }
+    .timeline-step { min-width: 90px; }
+    .detail-body { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo">CUT & SHAPE</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showPage('workout',this)">Workout</div>
+    <div class="nav-tab" onclick="showPage('meals',this)">Meal Prep</div>
+    <div class="nav-tab" onclick="showPage('goals',this)">Goals</div>
+  </div>
+</nav>
+
+<!-- WORKOUT -->
+<div class="page active" id="page-workout">
+  <div class="header">
+    <div class="label">// your program</div>
+    <h1>CUT &<br><span>SHAPE</span></h1>
+    <p class="header-sub">5-day fat loss program built around the V-taper. Wider shoulders, tighter waist, leaner legs — all of it.</p>
+    <div class="pills">
+      <div class="pill hot">5 days/week</div><div class="pill hot">Fat loss focus</div>
+      <div class="pill">V-taper priority</div><div class="pill">Ab training 3x</div><div class="pill">Obliques 4x</div>
+    </div>
+  </div>
+  <div class="ticker"><div class="ticker-inner">SHOULDERS <span>◆</span> BACK <span>◆</span> CORE <span>◆</span> LEAN THIGHS <span>◆</span> V-TAPER <span>◆</span> VISIBLE ABS <span>◆</span> OBLIQUES <span>◆</span> SHOULDERS <span>◆</span> BACK <span>◆</span> CORE <span>◆</span> LEAN THIGHS <span>◆</span> V-TAPER <span>◆</span> VISIBLE ABS <span>◆</span> OBLIQUES <span>◆</span></div></div>
+  <div class="stats-row">
+    <div class="stat-block"><div class="stat-num">300</div><div class="stat-label">Cal deficit<br>per day</div></div>
+    <div class="stat-block"><div class="stat-num">~1g</div><div class="stat-label">Protein per lb<br>bodyweight daily</div></div>
+    <div class="stat-block"><div class="stat-num">3x</div><div class="stat-label">Ab sessions<br>per week</div></div>
+  </div>
+  <div class="program">
+    <div class="section-label">// weekly split</div>
+    <div class="days-grid">
+      <div class="day-card">
+        <div class="day-header"><div><div class="day-tag">Monday</div><div class="day-name">PUSH DAY</div></div><div class="day-badge">Chest · Shoulders · Tris</div></div>
+        <div class="exercise-list">
+          <div class="exercise"><div class="ex-sets">4×8</div><div><div class="ex-name">Overhead Press (Barbell or DB)</div><div class="ex-note">Heavy — shoulder mass builder</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×12</div><div><div class="ex-name">Incline DB Press</div><div class="ex-note">Upper chest emphasis</div></div></div>
+          <div class="exercise"><div class="ex-sets">4×15</div><div><div class="ex-name">Lateral Raises</div><div class="ex-note">Wide shoulder look — don't skip</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×12</div><div><div class="ex-name">Cable Fly or Pec Deck</div><div class="ex-note">Chest finisher</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Tricep Pushdowns</div><div class="ex-note">Cable, rope attachment</div></div></div>
+          <div class="ex-divider"></div>
+          <div class="exercise"><div class="ex-sets">3×1</div><div><div class="ex-name">Alphabet Leg Raises</div><div class="ex-note">Trace A–Z — lower abs + obliques</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×30s</div><div><div class="ex-name">Plank Hold</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Heel Taps</div><div class="ex-note">Each side — obliques + lower abs</div></div></div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-header"><div><div class="day-tag">Tuesday</div><div class="day-name">PULL DAY</div></div><div class="day-badge">Back · Biceps</div></div>
+        <div class="exercise-list">
+          <div class="exercise"><div class="ex-sets">4×10</div><div><div class="ex-name">Lat Pulldown (Wide Grip)</div><div class="ex-note">Wide back = wide triangle</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×10</div><div><div class="ex-name">Seated Cable Row</div><div class="ex-note">Back thickness, squeeze hard</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×12</div><div><div class="ex-name">Single Arm DB Row</div><div class="ex-note">Full range of motion</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Face Pulls</div><div class="ex-note">Rear delt + rotator cuff</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×12</div><div><div class="ex-name">Hammer Curls</div><div class="ex-note">Brachialis + bicep peak</div></div></div>
+          <div class="ex-divider"></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Cable Crunches</div><div class="ex-note">Weighted — builds ab muscle</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×20</div><div><div class="ex-name">Bicycle Crunches</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×20</div><div><div class="ex-name">Russian Twists</div><div class="ex-note">Plate or med ball — obliques</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Landmine Rotations</div><div class="ex-note">Each side — best oblique builder</div></div></div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-header"><div><div class="day-tag">Wednesday</div><div class="day-name">LEGS + CORE</div></div><div class="day-badge">No quad mass</div></div>
+        <div class="exercise-list">
+          <div class="exercise"><div class="ex-sets">4×12</div><div><div class="ex-name">Romanian Deadlift</div><div class="ex-note">Hamstrings + glutes, not quads</div></div></div>
+          <div class="exercise"><div class="ex-sets">4×15</div><div><div class="ex-name">Hip Thrusts (Barbell or Machine)</div><div class="ex-note">Glutes — tightens lower body</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×20</div><div><div class="ex-name">Leg Curl (Lying or Seated)</div><div class="ex-note">Hamstring isolation</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×20</div><div><div class="ex-name">Abductor Machine</div><div class="ex-note">Outer thigh shape, not size</div></div></div>
+          <div class="exercise"><div class="ex-sets">20 min</div><div><div class="ex-name">Stairmaster or Incline Walk</div><div class="ex-note">After lifting — legs + fat burn</div></div></div>
+          <div class="ex-divider"></div>
+          <div class="exercise"><div class="ex-sets">3×12</div><div><div class="ex-name">Ab Wheel Rollouts</div><div class="ex-note">Hardest ab move — go slow</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×30s</div><div><div class="ex-name">Side Plank (each side)</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Side Plank Hip Dips</div><div class="ex-note">Each side — dip hip to floor</div></div></div>
+        </div>
+      </div>
+      <div class="day-card priority">
+        <div class="day-header"><div><div class="day-tag">Thursday</div><div class="day-name">SHOULDERS</div></div><div class="day-badge p">⚡ V-Taper Priority</div></div>
+        <div class="exercise-list">
+          <div class="exercise"><div class="ex-sets">5×8</div><div><div class="ex-name">Seated DB Overhead Press</div><div class="ex-note">HEAVY. This is your money set.</div></div></div>
+          <div class="exercise"><div class="ex-sets">5×15</div><div><div class="ex-name">Lateral Raises (DB)</div><div class="ex-note">Slow and controlled — no swinging</div></div></div>
+          <div class="exercise"><div class="ex-sets">4×15</div><div><div class="ex-name">Cable Lateral Raises</div><div class="ex-note">Constant tension — better burn</div></div></div>
+          <div class="exercise"><div class="ex-sets">4×12</div><div><div class="ex-name">Rear Delt Fly (Machine or Cable)</div><div class="ex-note">3D shoulder look</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Arnold Press</div><div class="ex-note">Full shoulder rotation</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×20</div><div><div class="ex-name">Upright Rows (Cable)</div><div class="ex-note">Traps + side delt finisher</div></div></div>
+        </div>
+      </div>
+      <div class="day-card priority">
+        <div class="day-header"><div><div class="day-tag">Friday</div><div class="day-name">BACK</div></div><div class="day-badge p">⚡ V-Taper Priority</div></div>
+        <div class="exercise-list">
+          <div class="exercise"><div class="ex-sets">5×8</div><div><div class="ex-name">Weighted Pull-Ups or Lat Pulldown</div><div class="ex-note">If you can do pull-ups, do those</div></div></div>
+          <div class="exercise"><div class="ex-sets">4×10</div><div><div class="ex-name">Barbell or T-Bar Row</div><div class="ex-note">Back thickness — go heavy</div></div></div>
+          <div class="exercise"><div class="ex-sets">4×12</div><div><div class="ex-name">Wide Grip Cable Row</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Straight Arm Pulldown</div><div class="ex-note">Isolates lats — feel the stretch</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Face Pulls</div><div class="ex-note">Posture + rear delts</div></div></div>
+          <div class="ex-divider"></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Cable Crunches</div><div class="ex-note">Weighted ab work</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×20</div><div><div class="ex-name">Hanging Knee Raises</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×15</div><div><div class="ex-name">Cable Woodchoppers</div><div class="ex-note">Each side — carves oblique lines</div></div></div>
+          <div class="exercise"><div class="ex-sets">3×20</div><div><div class="ex-name">Russian Twists</div><div class="ex-note">Weighted — plate or med ball</div></div></div>
+        </div>
+      </div>
+      <div class="day-card">
+        <div class="day-header"><div><div class="day-tag">Sat / Sun</div><div class="day-name">REST</div></div><div class="day-badge r">Active Recovery</div></div>
+        <div class="exercise-list">
+          <div class="exercise"><div class="ex-sets">—</div><div><div class="ex-name">Basketball counts as cardio</div><div class="ex-note">Keep playing — it's burning calories</div></div></div>
+          <div class="exercise"><div class="ex-sets">—</div><div><div class="ex-name">Light Walking (30 min)</div><div class="ex-note">Optional — helps fat loss</div></div></div>
+          <div class="exercise"><div class="ex-sets">—</div><div><div class="ex-name">Stretch or foam roll</div><div class="ex-note">Recovery = more gains</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="cardio-section">
+    <div class="section-label">// cardio (2–3x per week)</div>
+    <div class="cardio-grid">
+      <div class="cardio-card"><div class="cardio-icon">🪜</div><div class="cardio-name">Stairmaster</div><div class="cardio-detail">20–25 min · moderate pace</div></div>
+      <div class="cardio-card"><div class="cardio-icon">🚶</div><div class="cardio-name">Incline Walk</div><div class="cardio-detail">25–30 min · 12% incline · 3mph</div></div>
+      <div class="cardio-card"><div class="cardio-icon">🚴</div><div class="cardio-name">Stationary Bike</div><div class="cardio-detail">20 min · steady state</div></div>
+      <div class="cardio-card"><div class="cardio-icon">🏀</div><div class="cardio-name">Basketball</div><div class="cardio-detail">Counts toward cardio — keep it up</div></div>
+    </div>
+  </div>
+  <div class="rules-block">
+    <div class="rules-block-title">⚡ Non-Negotiables</div>
+    <div class="rule"><div class="rule-num">01</div><div>Hit your protein every single day. Muscle is built and preserved on protein.</div></div>
+    <div class="rule"><div class="rule-num">02</div><div>Lateral raises every shoulder day — this is what makes the triangle shape. Go controlled.</div></div>
+    <div class="rule"><div class="rule-num">03</div><div>No heavy squats or lunges. Stick to hip hinges and leg curls.</div></div>
+    <div class="rule"><div class="rule-num">04</div><div>Abs won't show until body fat drops. Direct training builds the muscle — deficit reveals it.</div></div>
+    <div class="rule"><div class="rule-num">05</div><div>Progressive overload — add small weight every 1–2 weeks on main lifts.</div></div>
+    <div class="rule"><div class="rule-num">06</div><div>Sleep 7–8 hours. That's when your body actually changes.</div></div>
+  </div>
+</div>
+
+<!-- MEALS -->
+<div class="page" id="page-meals">
+  <div class="meals-header">
+    <div class="label" style="color:rgba(0,0,0,0.5);">// fuel the cut</div>
+    <div class="meals-title">MEAL<br>PREP</div>
+    <div class="meals-sub">High protein, moderate carbs, calorie deficit. Every meal designed to burn fat and keep muscle.</div>
+    <div class="meals-stats">
+      <div class="mstat"><div class="mstat-val">~1,940</div><div class="mstat-label">Calories / day</div></div>
+      <div class="mstat"><div class="mstat-val">167g+</div><div class="mstat-label">Protein / day</div></div>
+      <div class="mstat"><div class="mstat-val">~300</div><div class="mstat-label">Cal deficit</div></div>
+    </div>
+  </div>
+  <div class="rules-banner">
+    <div class="rb-item"><div class="rb-dot"></div>Protein at every meal</div>
+    <div class="rb-item"><div class="rb-dot"></div>1 gallon water daily</div>
+    <div class="rb-item"><div class="rb-dot"></div>Cut sodium — reduces face bloat</div>
+    <div class="rb-item"><div class="rb-dot"></div>No eating after 9pm</div>
+  </div>
+  <div class="meals-content">
+    <div class="section-label" style="margin-bottom:20px;">// daily meals</div>
+    <div class="meal-cards-grid">
+      <div class="meal-card">
+        <div class="meal-card-header"><div><div class="meal-time">7:00 – 9:00 AM</div><div class="meal-name">Breakfast</div></div><div class="meal-badge">640 cal · 40g</div></div>
+        <div class="meal-body">
+          <div class="ingr-title">INGREDIENTS</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>½ cup dry oats</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>4 whole eggs</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>2 turkey sausage links</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>1 banana or orange</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>Salt, pepper, cooking spray</div>
+          <div class="ingr-title" style="margin-top:12px;">HOW TO COOK</div>
+          <div class="step-item"><span class="step-n">1.</span>Cook oats with 1 cup water, stir until thick (~5 min). Add honey if needed.</div>
+          <div class="step-item"><span class="step-n">2.</span>Spray pan, crack 4 eggs, scramble on medium heat. Season with salt + pepper.</div>
+          <div class="step-item"><span class="step-n">3.</span>Cook sausage links in same pan, 3–4 min each side until browned.</div>
+          <div class="step-item"><span class="step-n">4.</span>Eat fruit on the side. Done — 15 min total.</div>
+          <div class="meal-macros"><div class="macro-item"><div class="macro-val">40g</div><div class="macro-label">Protein</div></div><div class="macro-item"><div class="macro-val">640</div><div class="macro-label">Calories</div></div><div class="macro-item"><div class="macro-val">~55g</div><div class="macro-label">Carbs</div></div></div>
+        </div>
+      </div>
+      <div class="meal-card">
+        <div class="meal-card-header"><div><div class="meal-time">12:00 – 1:30 PM</div><div class="meal-name">Lunch</div></div><div class="meal-badge">610 cal · 57g</div></div>
+        <div class="meal-body">
+          <div class="ingr-title">INGREDIENTS</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>6oz chicken breast</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>¾ cup dry white rice</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>1–2 cups broccoli or mixed veggies</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>1 tbsp olive oil</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>Garlic powder, paprika, salt</div>
+          <div class="ingr-title" style="margin-top:12px;">HOW TO COOK</div>
+          <div class="step-item"><span class="step-n">1.</span>Rice: rinse, add 1.5x water, boil then low heat 18 min covered. Don't lift the lid.</div>
+          <div class="step-item"><span class="step-n">2.</span>Season chicken with garlic powder, paprika, salt. Cook in olive oil 6–7 min each side until no pink inside.</div>
+          <div class="step-item"><span class="step-n">3.</span>Microwave veggies 3–4 min. Season lightly.</div>
+          <div class="step-item"><span class="step-n">4.</span>Prep double and save the other half for tomorrow.</div>
+          <div class="meal-macros"><div class="macro-item"><div class="macro-val">57g</div><div class="macro-label">Protein</div></div><div class="macro-item"><div class="macro-val">610</div><div class="macro-label">Calories</div></div><div class="macro-item"><div class="macro-val">~45g</div><div class="macro-label">Carbs</div></div></div>
+        </div>
+      </div>
+      <div class="meal-card">
+        <div class="meal-card-header"><div><div class="meal-time">3:30 – 4:30 PM</div><div class="meal-name">Pre-Gym Snack</div></div><div class="meal-badge">330 cal · 25g</div></div>
+        <div class="meal-body">
+          <div class="ingr-title">INGREDIENTS</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>1 cup plain Greek yogurt (0% fat)</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>2 plain rice cakes</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>~20 almonds</div>
+          <div class="ingr-title" style="margin-top:12px;">HOW TO PREP</div>
+          <div class="step-item"><span class="step-n">1.</span>No cooking needed. Pull from fridge, eat 1–1.5 hrs before gym.</div>
+          <div class="step-item"><span class="step-n">2.</span>Add a little honey to yogurt if too plain.</div>
+          <div class="step-item"><span class="step-n">3.</span>Drink water with it. This fuels your workout — don't skip it.</div>
+          <div class="meal-macros"><div class="macro-item"><div class="macro-val">25g</div><div class="macro-label">Protein</div></div><div class="macro-item"><div class="macro-val">330</div><div class="macro-label">Calories</div></div><div class="macro-item"><div class="macro-val">~22g</div><div class="macro-label">Carbs</div></div></div>
+        </div>
+      </div>
+      <div class="meal-card">
+        <div class="meal-card-header"><div><div class="meal-time">7:00 – 8:30 PM</div><div class="meal-name">Dinner</div></div><div class="meal-badge">360 cal · 45g</div></div>
+        <div class="meal-body">
+          <div class="ingr-title">INGREDIENTS</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>6oz tilapia fillet OR 6oz 93% ground beef</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>1 medium sweet potato</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>1–2 cups spinach or green beans</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>Lemon juice, garlic, salt, pepper</div>
+          <div class="ingr-item"><span class="ingr-dash">—</span>Cooking spray or ½ tsp olive oil</div>
+          <div class="ingr-title" style="margin-top:12px;">TILAPIA</div>
+          <div class="step-item"><span class="step-n">1.</span>Season with garlic powder, salt, pepper, squeeze of lemon.</div>
+          <div class="step-item"><span class="step-n">2.</span>Cook medium-high, 3–4 min each side. Done when it flakes easily.</div>
+          <div class="ingr-title" style="margin-top:10px;">GROUND BEEF</div>
+          <div class="step-item"><span class="step-n">1.</span>Brown in pan, break it up as it cooks. Drain fat.</div>
+          <div class="step-item"><span class="step-n">2.</span>Season with garlic + cumin. Or soy sauce + garlic = easy rice bowl.</div>
+          <div class="ingr-title" style="margin-top:10px;">SWEET POTATO + VEGGIES</div>
+          <div class="step-item"><span class="step-n">1.</span>Poke potato with fork, microwave 5–6 min until soft.</div>
+          <div class="step-item"><span class="step-n">2.</span>Sauté spinach with garlic + olive oil, 2 min until wilted.</div>
+          <div class="meal-macros"><div class="macro-item"><div class="macro-val">45g</div><div class="macro-label">Protein</div></div><div class="macro-item"><div class="macro-val">360</div><div class="macro-label">Calories</div></div><div class="macro-item"><div class="macro-val">~30g</div><div class="macro-label">Carbs</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grocery-block">
+      <div class="grocery-top">
+        <div class="grocery-title">🛒 Weekly Grocery List</div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span id="grocery-count" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);"></span>
+          <button class="reset-btn" onclick="resetGrocery()">RESET LIST</button>
+        </div>
+      </div>
+      <div class="grocery-grid" id="grocery-grid"></div>
+    </div>
+
+    <div class="avoid-block">
+      <div class="avoid-title">🚫 Cut These Out</div>
+      <div class="avoid-grid">
+        <div class="avoid-item"><span class="avoid-x">✕</span>Fast food — kills the deficit</div>
+        <div class="avoid-item"><span class="avoid-x">✕</span>Soda and juice — liquid calories</div>
+        <div class="avoid-item"><span class="avoid-x">✕</span>Heavy sauces — ranch, mayo, BBQ</div>
+        <div class="avoid-item"><span class="avoid-x">✕</span>Chips — zero protein, easy to overeat</div>
+        <div class="avoid-item"><span class="avoid-x">✕</span>High sodium — puffs your face up</div>
+        <div class="avoid-item"><span class="avoid-x">✕</span>Alcohol — bloats face, kills fat loss</div>
+        <div class="avoid-item"><span class="avoid-x">✕</span>Eating after 9pm</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GOALS -->
+<div class="page" id="page-goals">
+  <div class="goals-page">
+    <div class="goals-hero">
+      <div class="label">// your transformation</div>
+      <div class="goals-title">THE<br><span>TIMELINE</span></div>
+      <p class="goals-sub">Starting March 21. Tap any circle to see the breakdown for that month.</p>
+    </div>
+    <div class="timeline-container">
+      <div class="timeline-label">// month by month — tap to expand</div>
+      <div class="circle-track">
+        <div class="timeline-step active" onclick="showMonth(0)"><div class="step-circle"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="34"/><circle class="progress" id="prog-0" cx="38" cy="38" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div class="step-inner">MAR<br>21</div></div><div class="step-date">Start</div></div>
+        <div class="timeline-step" onclick="showMonth(1)"><div class="step-circle"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="34"/><circle class="progress" id="prog-1" cx="38" cy="38" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div class="step-inner">APR<br>21</div></div><div class="step-date">Month 1</div></div>
+        <div class="timeline-step" onclick="showMonth(2)"><div class="step-circle"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="34"/><circle class="progress" id="prog-2" cx="38" cy="38" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div class="step-inner">MAY<br>21</div></div><div class="step-date">Month 2</div></div>
+        <div class="timeline-step" onclick="showMonth(3)"><div class="step-circle"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="34"/><circle class="progress" id="prog-3" cx="38" cy="38" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div class="step-inner">JUN<br>21</div></div><div class="step-date">Month 3</div></div>
+        <div class="timeline-step" onclick="showMonth(4)"><div class="step-circle"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="34"/><circle class="progress" id="prog-4" cx="38" cy="38" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div class="step-inner">JUL<br>21</div></div><div class="step-date">Month 4</div></div>
+        <div class="timeline-step" onclick="showMonth(5)"><div class="step-circle"><svg viewBox="0 0 76 76"><circle class="track" cx="38" cy="38" r="34"/><circle class="progress" id="prog-5" cx="38" cy="38" r="34" stroke-dasharray="213.6" stroke-dashoffset="213.6"/></svg><div class="step-inner">AUG<br>21</div></div><div class="step-date">Goal</div></div>
+      </div>
+
+      <div class="month-detail visible" id="detail-0"><div class="detail-card"><div class="detail-header"><div class="detail-month">March 21 — Day 1</div><div class="detail-status">STARTING POINT</div></div><div class="detail-body"><div><div class="detail-section-title">Where you're at</div><div class="detail-item"><span class="detail-bullet">◆</span>180 lbs, 5'9"</div><div class="detail-item"><span class="detail-bullet">◆</span>Fat sitting in the midsection and face</div><div class="detail-item"><span class="detail-bullet">◆</span>Good natural frame underneath</div><div class="detail-item"><span class="detail-bullet">◆</span>Some muscle base already there</div></div><div><div class="detail-section-title">What to focus on</div><div class="detail-item"><span class="detail-bullet">◆</span>Lock in the program — consistency is everything</div><div class="detail-item"><span class="detail-bullet">◆</span>Start hitting protein daily</div><div class="detail-item"><span class="detail-bullet">◆</span>Cut soda, fast food, sodium</div><div class="detail-item"><span class="detail-bullet">◆</span>Drink 1 gallon of water every day</div></div></div></div></div>
+      <div class="month-detail" id="detail-1"><div class="detail-card"><div class="detail-header"><div class="detail-month">April 21 — Month 1</div><div class="detail-status">FIRST CHANGES</div></div><div class="detail-body"><div><div class="detail-section-title">What's happening</div><div class="detail-item"><span class="detail-bullet">◆</span>Face starts looking less puffy</div><div class="detail-item"><span class="detail-bullet">◆</span>Belly starting to flatten</div><div class="detail-item"><span class="detail-bullet">◆</span>Scale moving — down 4–6 lbs</div><div class="detail-item"><span class="detail-bullet">◆</span>Clothes fitting different</div><div class="detail-item"><span class="detail-bullet">◆</span>People starting to notice</div></div><div><div class="detail-section-title">This month's focus</div><div class="detail-item"><span class="detail-bullet">◆</span>Don't miss workouts — habits form now</div><div class="detail-item"><span class="detail-bullet">◆</span>Keep sodium low — big for face</div><div class="detail-item"><span class="detail-bullet">◆</span>Add weight to lifts when you can</div><div class="detail-item"><span class="detail-bullet">◆</span>Sleep 7–8 hours every night</div></div></div></div></div>
+      <div class="month-detail" id="detail-2"><div class="detail-card"><div class="detail-header"><div class="detail-month">May 21 — Month 2</div><div class="detail-status">REAL DIFFERENCE</div></div><div class="detail-body"><div><div class="detail-section-title">What's happening</div><div class="detail-item"><span class="detail-bullet">◆</span>Jawline coming back visibly</div><div class="detail-item"><span class="detail-bullet">◆</span>Midsection noticeably tighter</div><div class="detail-item"><span class="detail-bullet">◆</span>Love handles smaller</div><div class="detail-item"><span class="detail-bullet">◆</span>Shoulders starting to look wider</div><div class="detail-item"><span class="detail-bullet">◆</span>Down ~8–10 lbs from start</div></div><div><div class="detail-section-title">This month's focus</div><div class="detail-item"><span class="detail-bullet">◆</span>You're seeing results — don't slow down</div><div class="detail-item"><span class="detail-bullet">◆</span>Push shoulder and back days harder</div><div class="detail-item"><span class="detail-bullet">◆</span>Oblique work paying off — stay consistent</div><div class="detail-item"><span class="detail-bullet">◆</span>Take a progress photo — you'll thank yourself</div></div></div></div></div>
+      <div class="month-detail" id="detail-3"><div class="detail-card"><div class="detail-header"><div class="detail-month">June 21 — Month 3</div><div class="detail-status">V-TAPER EMERGING</div></div><div class="detail-body"><div><div class="detail-section-title">What's happening</div><div class="detail-item"><span class="detail-bullet">◆</span>Face sharp again — photogenic back</div><div class="detail-item"><span class="detail-bullet">◆</span>Ab lines starting to show</div><div class="detail-item"><span class="detail-bullet">◆</span>Oblique cuts becoming visible</div><div class="detail-item"><span class="detail-bullet">◆</span>Triangle shape coming through clearly</div><div class="detail-item"><span class="detail-bullet">◆</span>Down ~12–14 lbs from start</div></div><div><div class="detail-section-title">This month's focus</div><div class="detail-item"><span class="detail-bullet">◆</span>Summer — stay locked in</div><div class="detail-item"><span class="detail-bullet">◆</span>Don't get comfortable — keep the deficit</div><div class="detail-item"><span class="detail-bullet">◆</span>Lateral raises are your best friend</div><div class="detail-item"><span class="detail-bullet">◆</span>Cardio 3x a week now</div></div></div></div></div>
+      <div class="month-detail" id="detail-4"><div class="detail-card"><div class="detail-header"><div class="detail-month">July 21 — Month 4</div><div class="detail-status">LOOKING LEAN</div></div><div class="detail-body"><div><div class="detail-section-title">What's happening</div><div class="detail-item"><span class="detail-bullet">◆</span>Abs showing clearly</div><div class="detail-item"><span class="detail-bullet">◆</span>Love handles mostly gone</div><div class="detail-item"><span class="detail-bullet">◆</span>Shoulders wide, waist tight</div><div class="detail-item"><span class="detail-bullet">◆</span>Thighs noticeably leaner</div><div class="detail-item"><span class="detail-bullet">◆</span>People asking what you've been doing</div></div><div><div class="detail-section-title">This month's focus</div><div class="detail-item"><span class="detail-bullet">◆</span>You're almost there — don't stop</div><div class="detail-item"><span class="detail-bullet">◆</span>Keep progressive overload going</div><div class="detail-item"><span class="detail-bullet">◆</span>Daytona coming up — extra motivation</div><div class="detail-item"><span class="detail-bullet">◆</span>Sleep and water more important than ever</div></div></div></div></div>
+      <div class="month-detail" id="detail-5"><div class="detail-card"><div class="detail-header" style="background:#1a1a1a;color:var(--accent);"><div class="detail-month">August 21 — Goal</div><div class="detail-status" style="background:rgba(200,241,53,0.15);">FULL TRANSFORMATION</div></div><div class="detail-body"><div><div class="detail-section-title">Where you'll be</div><div class="detail-item"><span class="detail-bullet">◆</span>~160–165 lbs, lean and athletic</div><div class="detail-item"><span class="detail-bullet">◆</span>Full V-taper visible</div><div class="detail-item"><span class="detail-bullet">◆</span>Carved obliques, abs showing</div><div class="detail-item"><span class="detail-bullet">◆</span>Face sharp, jawline back, photogenic again</div><div class="detail-item"><span class="detail-bullet">◆</span>NBA Youngboy build — lean, defined, not bulky</div></div><div><div class="detail-section-title">The work you put in</div><div class="detail-item"><span class="detail-bullet">◆</span>~150 workouts completed</div><div class="detail-item"><span class="detail-bullet">◆</span>~15–20 lbs of fat lost</div><div class="detail-item"><span class="detail-bullet">◆</span>5 months of consistency</div><div class="detail-item"><span class="detail-bullet">◆</span>This is the version you've been working toward</div></div></div></div></div>
+    </div>
+
+    <div class="daily-section">
+      <div class="timeline-label">// weekly workout schedule</div>
+      <div id="weeklyCalendar"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showPage(page, tab) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('page-' + page).classList.add('active');
+    tab.classList.add('active');
+  }
+
+  function showMonth(idx) {
+    document.querySelectorAll('.month-detail').forEach(d => d.classList.remove('visible'));
+    document.querySelectorAll('.timeline-step').forEach(s => s.classList.remove('active'));
+    document.getElementById('detail-' + idx).classList.add('visible');
+    document.querySelectorAll('.timeline-step')[idx].classList.add('active');
+    animateCircle(idx);
+  }
+
+  function animateCircle(idx) {
+    const el = document.getElementById('prog-' + idx);
+    if (!el) return;
+    const c = 213.6;
+    el.style.strokeDashoffset = c;
+    setTimeout(() => { el.style.strokeDashoffset = c - (idx / 5) * c; }, 50);
+  }
+
+  setTimeout(() => animateCircle(0), 300);
+
+  // GROCERY CHECKLIST with persistent storage
+  const groceryItems = [
+    'Chicken breasts (3–4 lbs)', 'Ground beef 93% (2 lbs)', 'Tilapia fillets (1 lb)',
+    'Eggs (2 dozen)', 'Plain Greek yogurt', 'Oats (large container)',
+    'White rice (bag)', 'Sweet potatoes (4–5)', 'Broccoli (frozen bag)',
+    'Spinach (bag)', 'Mixed veggies (frozen)', 'Bananas',
+    'Almonds (small bag)', 'Rice cakes', 'Olive oil',
+    'Turkey sausage links', 'Garlic powder + paprika', 'Cumin + cooking spray',
+    'Lemons', 'Soy sauce (low sodium)', 'Protein powder', 'Hot sauce (low sodium)'
+  ];
+
+  let checked = new Set();
+
+  async function loadChecked() {
+    try {
+      const result = await window.storage.get('grocery_checked');
+      if (result && result.value) checked = new Set(JSON.parse(result.value));
+    } catch(e) { checked = new Set(); }
+    renderGrocery();
+  }
+
+  async function saveChecked() {
+    try { await window.storage.set('grocery_checked', JSON.stringify([...checked])); } catch(e) {}
+  }
+
+  function renderGrocery() {
+    const grid = document.getElementById('grocery-grid');
+    const countEl = document.getElementById('grocery-count');
+    if (!grid) return;
+    grid.innerHTML = '';
+    groceryItems.forEach((item, i) => {
+      const isChecked = checked.has(i);
+      const el = document.createElement('div');
+      el.className = 'grocery-item' + (isChecked ? ' checked' : '');
+      el.innerHTML = `<span class="g-icon" style="color:${isChecked ? 'var(--accent)' : 'var(--dimmed)'}">${isChecked ? '✓' : '◆'}</span>${item}`;
+      el.onclick = () => toggleItem(i);
+      grid.appendChild(el);
+    });
+    if (countEl) {
+      const done = checked.size;
+      const total = groceryItems.length;
+      countEl.textContent = done === total ? '✓ all done!' : `${done}/${total} grabbed`;
+      countEl.style.color = done === total ? 'var(--accent)' : 'var(--muted)';
+    }
+  }
+
+  async function toggleItem(i) {
+    if (checked.has(i)) checked.delete(i); else checked.add(i);
+    await saveChecked();
+    renderGrocery();
+  }
+
+  async function resetGrocery() {
+    checked = new Set();
+    try { await window.storage.delete('grocery_checked'); } catch(e) {}
+    renderGrocery();
+  }
+
+  loadChecked();
+
+  // WEEKLY CALENDAR
+  const schedule = [
+    { label: 'SUN', type: 'rest', name: 'Rest' },
+    { label: 'MON', type: 'gym', name: 'Push' },
+    { label: 'TUE', type: 'gym', name: 'Pull' },
+    { label: 'WED', type: 'gym', name: 'Legs' },
+    { label: 'THU', type: 'gym', name: 'Shoulders' },
+    { label: 'FRI', type: 'gym', name: 'Back' },
+    { label: 'SAT', type: 'rest', name: 'Rest' },
+  ];
+
+  const todayDow = new Date().getDay();
+  const cal = document.getElementById('weeklyCalendar');
+  let html = '<div class="week-label">// this week\'s schedule</div><div class="daily-grid">';
+  schedule.forEach((d, i) => {
+    const isToday = i === todayDow;
+    html += `<div class="day-cell ${d.type}${isToday ? ' today' : ''}"><div class="day-cell-num">${d.label}</div><div class="day-cell-label">${d.name}</div></div>`;
+  });
+  html += '</div>';
+  cal.innerHTML = html;
+</script>
+
+</body>
+</html>
